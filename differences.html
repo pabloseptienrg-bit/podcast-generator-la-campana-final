@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Comparación de Audio — La Campana Final</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b, #0f172a, #020617);
+            min-height: 100vh;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: 38px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #6366f1, #4f46e5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+            letter-spacing: -1px;
+        }
+
+        p.subtitle {
+            font-size: 16px;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+
+        .comparison-container {
+            display: flex;
+            gap: 32px;
+            max-width: 1000px;
+            width: 100%;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 36px;
+            flex: 1;
+            min-width: 320px;
+            max-width: 460px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #6366f1, #a5b4fc);
+            opacity: 0.8;
+        }
+
+        .card.gemini::before {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+        }
+
+        .card.edge::before {
+            background: linear-gradient(90deg, #10b981, #34d399);
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+        }
+
+        .card.gemini .badge {
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .card.edge .badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #ffffff;
+        }
+
+        .voice-desc {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 24px;
+        }
+
+        .audio-wrapper {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        audio {
+            width: 100%;
+            outline: none;
+        }
+
+        .details-list {
+            list-style: none;
+            text-align: left;
+        }
+
+        .details-list li {
+            font-size: 14px;
+            color: #cbd5e1;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .details-list li::before {
+            content: '✓';
+            color: #818cf8;
+            font-weight: bold;
+        }
+
+        .card.edge .details-list li::before {
+            color: #34d399;
+        }
+
+        .details-list li.negative::before {
+            content: '✗';
+            color: #f87171;
+        }
+
+        .details-list li strong {
+            color: #ffffff;
+        }
+
+        footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Comparativa de Síntesis de Voz</h1>
+        <p class="subtitle">Escucha las diferencias entre el audio nativo de Gemini y el audio sintético local de Edge-TTS para el episodio de hoy.</p>
+    </header>
+
+    <div class="comparison-container">
+        <!-- Tarjeta Gemini -->
+        <div class="card gemini">
+            <span class="badge">Gemini Multimodal</span>
+            <h2>Gemini 2.5 TTS</h2>
+            <p class="voice-desc">Generado en la nube con las voces nativas oficiales de Google.</p>
+            
+            <div class="audio-wrapper">
+                <audio controls>
+                    <source src="podcast_output_gemini.mp3" type="audio/mpeg">
+                    <source src="podcast_output_gemini.wav" type="audio/wav">
+                    Tu navegador no soporta audio HTML5.
+                </audio>
+            </div>
+
+            <ul class="details-list">
+                <li><span><strong>David:</strong> Voz "Charon" (profunda, formal)</span></li>
+                <li><span><strong>Julio:</strong> Voz "Fenrir" (robusta, analítica)</span></li>
+                <li><span><strong>Pros:</strong> Tonos y ritmos naturales, expresividad humana realista y excelente cadencia.</span></li>
+                <li class="negative"><span><strong>Contras:</strong> Generación lenta (llamadas múltiples a la nube) y consumo de créditos de API.</span></li>
+            </ul>
+        </div>
+
+        <!-- Tarjeta Edge-TTS -->
+        <div class="card edge">
+            <span class="badge">Edge-TTS Local</span>
+            <h2>Microsoft Edge TTS</h2>
+            <p class="voice-desc">Generado localmente con voces neurales integradas de Microsoft.</p>
+            
+            <div class="audio-wrapper">
+                <audio controls src="podcast_output_edge.mp3">
+                    Tu navegador no soporta audio HTML5.
+                </audio>
+            </div>
+
+            <ul class="details-list">
+                <li><span><strong>David:</strong> Voz "Jorge" (México, dinámica)</span></li>
+                <li><span><strong>Julio:</strong> Voz "Gonzalo" (Colombia, sobria)</span></li>
+                <li><span><strong>Pros:</strong> Generación instantánea, 100% gratuita y offline, acentos hispanos muy marcados.</span></li>
+                <li class="negative"><span><strong>Contras:</strong> Entonación ligeramente más robótica, cortes mecánicos en los signos de puntuación.</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <footer>
+        La Campana Final — Panel de Control de Automatización
+    </footer>
+</body>
+</html>
