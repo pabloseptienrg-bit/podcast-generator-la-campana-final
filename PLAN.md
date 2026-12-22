@@ -125,7 +125,7 @@ flowchart TD
 
 | Problema | Archivo(s) y línea(s) | Impacto | Esfuerzo |
 |---|---|---|---|
-| **Bucle zombi de falso éxito (52 corridas consecutivas)** — Caché local sin validación de fecha, fallback TTS que retorna `True` reutilizando MP3 viejo y monitor que solo revisa `os.path.exists`. De 99 ejecuciones programadas (`2026-06-05` a `2026-12-22`), solo 5 generaron guion nuevo, 17 MP3 nuevo y 24 se abortaron sin concluir. | `scrape_spotify_transcript.py:19-24`, `run_pipeline.py:36-43,183-191`, `generate_podcast_gemini.py:246-250`, `monitor_pipeline.py:5,13-52`, `daily_run.log:2560-2573` | Alto | Medio (4–6 h) |
+| **Bucle zombi de falso éxito (52 corridas consecutivas)** — Caché local sin validación de fecha, fallback TTS que retorna `True` reutilizando MP3 viejo y monitor que solo revisa `os.path.exists`. De 99 ejecuciones programadas (`2026-06-05` a `2026-12-22`), solo 5 generaron guion nuevo, 17 MP3 nuevo y 24 se abortaron sin concluir (causa raíz de abortos silenciosos: **Por confirmar**). | `scrape_spotify_transcript.py:19-24`, `run_pipeline.py:36-43,183-191`, `generate_podcast_gemini.py:246-250`, `monitor_pipeline.py:5,13-52`, `daily_run.log:2560-2573` | Alto | Medio (4–6 h) |
 | **Créditos Gemini agotados y fallo TTS silencioso/incompleto** — `429 RESOURCE_EXHAUSTED` desde `2026-09-01`; `quota_exhausted=True` salta modelos fallback; turnos individuales fallidos se descartan en silencio; `generate_script()` rompe con `NameError` de `client`; `TTS_MODELS_FALLBACK` sin usar; mutación global `socket.setdefaulttimeout(60.0)`; daemon threads colgados; ruido `[WARN] file does not start with RIFF id` en PCM. | `generate_podcast_gemini.py:40-41,64-132,99,143-245,162,188-200,204-209,223-235,241,246-250,267-272` | Alto | Medio (4–5 h) |
 | **Modelos de IA inexistentes o retirados** — `gemini-3.6-flash` no existe y falla en cada intento; `imagen-3.0-generate-002` retornó `404 NOT_FOUND` 179 veces (0 portadas generadas en 99 corridas; portada actual data de `2026-07-23`). | `generate_debate.py:163,294-346,319`, `daily_run.log:310` | Alto | Bajo (2–3 h) |
 | **Contenido estático obsoleto quemado en código** — `fun_fact` de Hermès Birkin (2 sep) en código fuente; fallback de Broadcom (4 jun); guion de respaldo (1 sep); `fun_fact` Danuri; ejemplos Flow de junio; `upcoming_week.txt` estancado en 15–19 jun; precedencia de `debate_script_gemini_web.txt` sobre `debate_script_spanish.txt`. | `run_pipeline.py:142-143,183-185,207-212`, `generate_debate.py:28-34,62-66,187-240,369-371`, `upcoming_week.txt` | Alto | Medio (4–5 h) |
@@ -151,8 +151,8 @@ flowchart TD
 | `monitor_pipeline.py` (Diagnóstico) | **Roto / Obsoleto** | Revisa `generate_audio_local.py` obsoleto y solo valida `os.path.exists`. |
 | Publicación Spotify (`publish_*.py`, 57+3 scripts) | **A medias / Frágil -> Reemplazar** | Basado en Playwright/Chrome y `taskkill`; se reemplazará por RSS en **Cloudflare R2** conectado una vez a Spotify + Apple Podcasts. |
 | Notificación Gmail (`scratch/send_gmail.py`) | **A medias / Frágil -> Reemplazar** | Usa Playwright + `taskkill chrome.exe`; se reemplazará por `notifier_gmail.py` (SMTP App Password o Gmail API). |
-| Programación Windows (`register_task.ps1`, `run_daily_podcast.ps1`) | **Roto / Sin sábado -> Retirar** | Sin `--force-regen`, sin `--weekly` sábado, log mojibake; se migrará a **GitHub Actions** y se retirará tras validación. |
-| Notion (`create_notion_via_api.py`, `.agents/`, 28 scripts) | **Legado fuera de alcance** | Bootstrap único del `2026-06-29` sin sync diario; fuera de alcance diario (sí se incluye rotación y limpieza del token expuesto en Fase 0). |
+| Programación Windows (`register_task.ps1`, `run_daily_podcast.ps1`) | **Roto / Sin sábado -> Retirar** | Sin `--force-regen`, sin `--weekly` sábado, log mojibake (estado vivo de tareas en Windows Task Scheduler: **Por confirmar**); se migrará a **GitHub Actions** y se retirará tras validación. |
+| Notion (`create_notion_via_api.py`, `.agents/`, 28 scripts) | **Legado fuera de alcance** | Bootstrap único del `2026-06-29` sin sync diario (si las 3 DBs quedaron pobladas en Notion: **Por confirmar**); fuera de alcance diario (sí se incluye rotación y limpieza del token expuesto en Fase 0). |
 | Video / Reels / Google Flow (`create_flow_video.py`, `flow_prompts_today.txt`) | **Legado fuera de alcance** | Experimentos manuales abandonados del `2026-06-14` / `2026-08-25`; sin renderizado ni publicación. |
 | WhatsApp (`scratch/whatsapp-podcast-helper/index.html`) | **Legado fuera de alcance** | Demo HTML estático del `2026-06-04` con `wa.me` sin API ni vínculo con episodios diarios. |
 
@@ -194,7 +194,7 @@ El desarrollo se organiza en **4 fases secuenciales** (Fase 0 bloqueante -> Fase
 - **Archivos que toca**:
   - `.gitignore` (nuevo: ignora `.env`, `.venv/`, `outputs/`, `logs/`, `*.mp3`, `*.wav`, `*.log`, `*.png` temporales, `__pycache__/`, `.pytest_cache/`, perfiles Chrome, cookies)
   - `.env.example` (nuevo: documenta `GEMINI_API_KEY`, `GEMINI_SCRIPT_MODEL`, `GEMINI_IMAGE_MODEL`, `GEMINI_TTS_MODEL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `GMAIL_TO`, `PODCAST_BASE_URL`, `ALLOW_EDGE_FALLBACK`)
-  - `pyproject.toml` (nuevo: metadatos, Python `>=3.11`, dependencias core `google-genai`, `pydantic`, `python-dotenv`, `boto3`, `edge-tts`; dev deps `pytest`, `ruff`; config de `ruff` y `pytest`)
+  - `pyproject.toml` (nuevo: metadatos, Python `>=3.11`, dependencias core `google-genai`, `pydantic`, `python-dotenv`, `boto3`, `edge-tts`; dev deps `pytest`, `ruff`, `pyyaml`; config de `ruff` y `pytest`)
   - `requirements.txt` (nuevo: espejo fijado de dependencias core para instalaciones rápidas)
   - `tests/__init__.py` y `tests/test_smoke_env.py` (nuevo: prueba mínima que valida ausencia de secretos reales en `.env.example` y carga de paquete)
 - **Pasos**:
@@ -252,13 +252,13 @@ El desarrollo se organiza en **4 fases secuenciales** (Fase 0 bloqueante -> Fase
 - **Objetivo**: Eliminar mojibake UTF-16LE/CP437 en Windows, evitar carreras entre ejecuciones simultáneas, corregir los bytes inválidos del modo `--mock` y convertir `monitor_pipeline.py` en un validador real de frescura e integridad.
 - **Archivos que toca**:
   - `logging_utils.py` (nuevo: `logging` estándar con `RotatingFileHandler` en UTF-8 y `sys.stdout.reconfigure(encoding="utf-8", errors="replace")`)
-  - `run_pipeline.py` (integra `logging_utils`, lockfile por ejecución para prevenir solapamientos, corrige `--mock` en líneas equivalentes a `:244-252,276-280` generando PNG/MP3 sintéticos válidos o fixtures de prueba en lugar de `b"MOCK_PNG_DATA"`/`b"MOCK_MP3_DATA"`, y garantiza código de salida distinto de 0 ante fallo)
-  - `monitor_pipeline.py` (reemplaza el chequeo obsoleto de `generate_audio_local.py:23` y `os.path.exists:5` por validación de fecha/frescura de archivos del episodio del día, tamaño mínimo, `ffprobe` para verificar audio válido, y parseo XML de `podcast.xml`)
+  - `run_pipeline.py` (integra `logging_utils`, lockfile por ejecución para prevenir solapamientos, añade bandera CLI `--dry-run` para ejecutar el flujo local sin efectos externos de publicación/correo, corrige `--mock` en líneas equivalentes a `:244-252,276-280` generando PNG/MP3 sintéticos válidos o fixtures de prueba en lugar de `b"MOCK_PNG_DATA"`/`b"MOCK_MP3_DATA"`, y garantiza código de salida distinto de 0 ante fallo)
+  - `monitor_pipeline.py` (añade interfaz CLI con `--date YYYY-MM-DD` y reemplaza el chequeo obsoleto de `generate_audio_local.py:23` y `os.path.exists:5` por validación de fecha/frescura de archivos del episodio del día, tamaño mínimo, `ffprobe` para verificar audio válido, y parseo XML de `podcast.xml`)
 - **Pasos**:
   1. Implementar `configure_logging()` con salida UTF-8 a consola y log rotativo (`logs/pipeline.log`, máx. 5 MB x 5 respaldos).
-  2. Agregar un lockfile interplataforma (creación atómica con detección de PID) en `run_pipeline.py`.
+  2. Agregar un lockfile interplataforma (creación atómica con detección de PID) y la bandera CLI `--dry-run` en `run_pipeline.py`.
   3. Reparar `--mock` para que genere un audio WAV/MP3 mínimo válido (vía `wave` + `ffmpeg`) y un PNG válido 1x1 o copia de `assets/show_cover_default.png`, sin llamar a APIs externas.
-  4. Reescribir las verificaciones de `monitor_pipeline.py` para retornar un resultado estructurado (`passed`, `errors`, `warnings`) y fallar si el audio es antiguo, vacío o corrupto.
+  4. Reescribir `monitor_pipeline.py` con soporte CLI `--date YYYY-MM-DD` y verificaciones estructuradas (`passed`, `errors`, `warnings`) que fallen si el audio es antiguo, vacío o corrupto.
 - **Criterios de aceptación**:
   - `run_pipeline.py --mock` escribe logs legibles en UTF-8 (con tildes y `¡`) sin mojibake.
   - `monitor_pipeline.py` detecta y reprueba explícitamente un archivo MP3 antiguo o corrupto y valida con éxito la salida de `--mock`.
@@ -277,18 +277,20 @@ El desarrollo se organiza en **4 fases secuenciales** (Fase 0 bloqueante -> Fase
 - **Archivos que toca**:
   - `fetch_rundown.py` (añadir `timeout=20` a `urlopen`, leer `content:encoded` en `fetch_latest_episode()`, reutilizar el filtro anti Deep Dives/entrevistas de `fetch_weekly_episodes()`, validar fecha del día en zona horaria configurada y devolver estado estructurado/excepción explícita si no hay episodio de hoy en lugar de solo `print`)
   - `run_pipeline.py` (almacenar artefactos por fecha en `outputs/YYYY-MM-DD/` en vez de archivos globales sobrescritos; exigir `--force-regen` solo para regenerar el mismo día, nunca reutilizar silenciosamente días anteriores; eliminar cualquier fallback a junio 4 `:142-143`)
+  - `tests/test_fetch_rundown.py` (nuevo: pruebas unitarias mockeadas para `content:encoded`, filtro de Deep Dives/entrevistas, validación de fecha, `timeout=` en `urlopen` y ausencia de caché zombi por fecha)
 - **Pasos**:
   1. Refactorizar `fetch_rundown.py` para extraer `content:encoded` (limpiando HTML a texto plano) tanto en modo diario como semanal.
   2. Aplicar filtros de exclusión de episodios no diarios (`Deep Dive`, entrevistas) también en `fetch_latest_episode()`.
   3. Incorporar `timeout` y reintentos con backoff exponencial acotado (máx. 3 intentos) sin `except:` desnudos.
   4. Cambiar `run_pipeline.py` para trabajar sobre `outputs/<YYYY-MM-DD>/` y fallar con claridad (o permitir `--allow-latest-if-holiday` explícito) cuando el RSS aún no tenga episodio de la fecha objetivo.
+  5. Crear `tests/test_fetch_rundown.py` con XML RSS sintético (sin red) cubriendo todos los casos anteriores.
 - **Criterios de aceptación**:
   - `fetch_rundown.py` parsea correctamente XML RSS de prueba con `content:encoded`, filtra Deep Dives y rechaza episodios de fechas pasadas cuando se exige fecha actual.
   - Ninguna llamada a `urllib.request.urlopen()` queda sin `timeout=`.
   - Ejecutar el pipeline en un día nuevo nunca lee `episode_transcript.txt` ni guiones de días anteriores.
 - **Cómo probarlo**:
   ```powershell
-  .\.venv\Scripts\python.exe -X utf8 -m pytest tests/ -k "rundown or freshness"
+  .\.venv\Scripts\python.exe -X utf8 -m pytest -v tests/test_fetch_rundown.py
   ```
 - **Depende de**: `PR-03`
 
@@ -298,17 +300,19 @@ El desarrollo se organiza en **4 fases secuenciales** (Fase 0 bloqueante -> Fase
 - **Archivos que toca**:
   - `generate_debate.py` (reemplazar `["gemini-3.6-flash", ...]` por lista configurable desde `config.py` empezando por modelos vigentes ej. `gemini-2.5-flash` / `gemini-2.5-pro`; eliminar fallback de guion del 1 sep `:187-240`, `fun_fact` Danuri `:28-34` y ejemplos viejos de junio `:62-66,369-371`; migrar `generate_podcast_thumbnail()` `:294-346` de `imagen-3.0-generate-002` a un modelo Imagen 4 / Gemini image generation configurable vía `GEMINI_IMAGE_MODEL`)
   - `run_pipeline.py` (eliminar `fun_fact` de Hermès Birkin `:207-212`; propagar resultado de portada `{path, used_fallback, warning}` para que el notificador emita alerta cuando se recurra al arte estático `assets/show_cover_default.png`)
+  - `tests/test_generate_debate.py` (nuevo: pruebas unitarias con cliente Gemini mockeado validando selección de modelos configurables, fallo explícito sin guion hardcoded y fallback explícito de portada con bandera de advertencia)
 - **Pasos**:
   1. Mover todos los nombres de modelos (`GEMINI_SCRIPT_MODEL`, `GEMINI_SCRIPT_FALLBACK_MODELS`, `GEMINI_IMAGE_MODEL`) a `config.py` con valores por defecto vigentes y sobreescribibles por `.env`.
   2. Eliminar los textos hardcodeados de noticias y fun facts; si el LLM falla tras los reintentos/fallbacks, levantar excepción explícita en lugar de emitir un guion falso del 1 de septiembre.
   3. Actualizar `generate_podcast_thumbnail()` para soportar tanto `generate_images()` (Imagen 4) como generación nativa de imágenes de Gemini según el modelo configurado, validando los bytes PNG resultantes antes de guardar.
   4. Si la generación de portada falla, copiar explícitamente `assets/show_cover_default.png` a `outputs/YYYY-MM-DD/cover.png`, registrar `WARNING` y marcar `cover_fallback=True` para alertar en el correo.
+  5. Crear `tests/test_generate_debate.py` cubriendo éxito y fallback de portada sin llamar a la API real.
 - **Criterios de aceptación**:
   - Cero referencias a `gemini-3.6-flash`, `imagen-3.0-generate-002`, Hermès Birkin, Danuri o guiones de septiembre/junio en el código.
   - Ante error simulado del cliente de imágenes, el pipeline no se cae pero usa explícitamente `assets/show_cover_default.png` y emite bandera de advertencia/alerta.
 - **Cómo probarlo**:
   ```powershell
-  .\.venv\Scripts\python.exe -X utf8 -m pytest tests/ -k "debate or cover"
+  .\.venv\Scripts\python.exe -X utf8 -m pytest -v tests/test_generate_debate.py
   ```
 - **Depende de**: `PR-04`
 
@@ -317,39 +321,40 @@ El desarrollo se organiza en **4 fases secuenciales** (Fase 0 bloqueante -> Fase
 - **Objetivo**: Reparar todos los bugs de `generate_podcast_gemini.py`, prohibir la reutilización silenciosa de MP3 viejos o la omisión de turnos fallidos, e implementar la política exacta de fallo estricto + `--allow-edge-fallback` con alerta obligatoria de créditos agotados.
 - **Archivos que toca**:
   - `generate_podcast_gemini.py` (corregir `NameError` en `generate_script()` `:99`; eliminar `socket.setdefaulttimeout(60.0)` `:162`; unificar lista `TTS_MODELS_FALLBACK` desde `config.py`; arreglar decodificación PCM crudo sin el falso `[WARN] file does not start with RIFF id` `:267-272`; añadir `timeout=` a `subprocess.run` de `ffmpeg`; reemplazar daemon threads colgados `:204-209` por timeout del cliente/futuro controlado; fallar inmediatamente si algún turno falla o si 0 segmentos se generan — nunca retornar `True` con un archivo viejo `:246-250`)
-  - `tts_edge_fallback.py` (nuevo módulo limpio basado en `edge-tts` voces `es-MX-JorgeNeural`/`es-MX-DaliaNeural` o `es-CO-GonzaloNeural` según convención `Jorge`/`Gonzalo`, ensamblando audio con `ffmpeg` a bitrate/muestreo uniforme y `timeout=`)
+  - `tts_edge_fallback.py` (nuevo módulo limpio basado en `edge-tts` con las voces de los hosts David y Julio: `es-MX-JorgeNeural` y `es-CO-GonzaloNeural`, ensamblando audio con `ffmpeg` a bitrate/muestreo uniforme y `timeout=`)
   - `run_pipeline.py` (añadir bandera CLI `--allow-edge-fallback` y soporte de env var `ALLOW_EDGE_FALLBACK`; distinguir excepción `GeminiCreditsDepletedError` para: (a) sin bandera -> fallar rápido con código != 0 y disparar alerta; (b) con bandera -> ejecutar `tts_edge_fallback.py`, registrar advertencia y disparar alerta inmediata de créditos agotados)
+  - `tests/test_tts_policy.py` (nuevo: pruebas unitarias mockeadas para fallo parcial de turno, `429` sin bandera -> exit != 0 sin reutilizar MP3 viejo, `429` con `--allow-edge-fallback` -> `edge-tts` + alerta obligatoria, y ausencia de `[WARN]` en PCM crudo)
 - **Pasos**:
   1. Definir excepciones tipadas `TTSGenerationError` y `GeminiCreditsDepletedError` (detectando `429` / `RESOURCE_EXHAUSTED` / `prepayment credits depleted`).
   2. Hacer que `generate_audio()` verifique que **100 % de los turnos** se hayan sintetizado; si falta siquiera 1 turno tras reintentos/modelos fallback, fallar sin generar MP3 incompleto.
   3. Detectar formato PCM vs WAV por cabecera (`data[:4] == b"RIFF"`) para eliminar los falsos `[WARN]`.
-  4. Implementar `tts_edge_fallback.py` con normalización vía `ffmpeg` y cablear `--allow-edge-fallback` en `run_pipeline.py`.
+  4. Implementar `tts_edge_fallback.py` (`es-MX-JorgeNeural` / `es-CO-GonzaloNeural`) con normalización vía `ffmpeg` y cablear `--allow-edge-fallback` en `run_pipeline.py`.
+  5. Crear `tests/test_tts_policy.py` verificando todas las ramas de la política TTS con mocks.
 - **Criterios de aceptación**:
   - Si Gemini devuelve `429` créditos agotados y `--allow-edge-fallback` NO está activo, el proceso termina con código distinto de 0, NO toca `podcast.xml`, NO reutiliza MP3 previo y marca alerta de créditos agotados.
-  - Si `--allow-edge-fallback` SÍ está activo y Gemini devuelve `429`, genera el episodio completo con `edge-tts` (`Jorge`/`Gonzalo`), marca `used_edge_fallback=True` y solicita alerta inmediata de créditos agotados.
+  - Si `--allow-edge-fallback` SÍ está activo y Gemini devuelve `429`, genera el episodio completo con `edge-tts` (`es-MX-JorgeNeural`/`es-CO-GonzaloNeural`), marca `used_edge_fallback=True` y solicita alerta inmediata de créditos agotados.
   - Si 1 de 14 turnos falla por error no recuperable, `generate_audio()` falla (cero diálogos truncados silenciosamente).
 - **Cómo probarlo**:
   ```powershell
-  .\.venv\Scripts\python.exe -X utf8 -m pytest tests/ -k "tts"
+  .\.venv\Scripts\python.exe -X utf8 -m pytest -v tests/test_tts_policy.py
   ```
 - **Depende de**: `PR-05`
 
-#### PR-07 — Suite base de pruebas unitarias y smoke tests del pipeline core (100 % mockeado)
+#### PR-07 — Consolidación de fixtures, pruebas de monitoreo y regresión E2E mockeada del core
 - **Nombre de la rama**: `test/core-pipeline-unit-suite`
-- **Objetivo**: Cerrar la brecha de 0 pruebas automatizadas cubriendo todas las regresiones críticas descubiertas en la auditoría sin realizar ninguna llamada real a APIs pagas ni a la red.
+- **Objetivo**: Consolidar fixtures compartidos y completar la cobertura de integración/regresión end-to-end del pipeline core (`monitor_pipeline.py` y `run_pipeline.py`) sin llamadas reales a APIs pagas ni a la red.
 - **Archivos que toca**:
-  - `tests/conftest.py` (fixtures compartidos: XML RSS de *The Rundown*, cliente Gemini mockeado, `ffmpeg` sintético/mockeado, directorio temporal `tmp_path`)
-  - `tests/test_fetch_rundown.py`
-  - `tests/test_generate_debate.py`
-  - `tests/test_tts_policy.py`
-  - `tests/test_monitor_pipeline.py`
-  - `tests/test_run_pipeline.py`
+  - `tests/conftest.py` (nuevo: fixtures compartidos refactorizados — XML RSS de *The Rundown*, cliente Gemini mockeado, `ffmpeg` sintético/mockeado, directorio temporal `tmp_path`)
+  - `tests/test_monitor_pipeline.py` (nuevo: pruebas de frescura por fecha, rechazo de MP3 corrupto/vacío/viejo y validación XML)
+  - `tests/test_run_pipeline.py` (nuevo: pruebas de integración E2E mockeadas para flujo diario completo, modo `--mock --dry-run`, bloqueo por lockfile, prevención de bucle zombi entre días y propagación de alertas de créditos/portada)
+  - `tests/test_fetch_rundown.py`, `tests/test_generate_debate.py`, `tests/test_tts_policy.py` (refactorizados para reutilizar fixtures de `tests/conftest.py`)
 - **Pasos**:
-  1. Escribir pruebas de regresión específicas para: caché zombi de fecha anterior, filtro de Deep Dives, `content:encoded`, fallo de portada con fallback explícito, fallo parcial de turno TTS, fallo estricto `429` sin bandera, fallback `edge-tts` con `--allow-edge-fallback` + alerta, y modo `--mock` end-to-end.
-  2. Garantizar que todas las pruebas corran offline en < 10 segundos y sin crear archivos fuera de `tmp_path`.
+  1. Extraer fixtures comunes en `tests/conftest.py` para eliminar duplicación entre pruebas de `PR-04`–`PR-06`.
+  2. Implementar `tests/test_monitor_pipeline.py` y `tests/test_run_pipeline.py` cubriendo los escenarios de regresión end-to-end de la auditoría (bucle zombi, lockfile concurrente, `--mock --dry-run`, `--allow-edge-fallback`).
+  3. Garantizar que toda la suite corra offline en < 10 segundos y sin crear archivos fuera de `tmp_path`.
 - **Criterios de aceptación**:
-  - `pytest` ejecuta todas las pruebas en verde sin `GEMINI_API_KEY` real ni acceso a internet.
-  - Cobertura verificada sobre todos los flujos de error críticos de Fase 1.
+  - `pytest -v` ejecuta toda la suite en verde sin `GEMINI_API_KEY` real ni acceso a internet.
+  - Cobertura verificada de integración y regresión sobre todos los flujos de error críticos de Fase 1.
 - **Cómo probarlo**:
   ```powershell
   .\.venv\Scripts\python.exe -X utf8 -m pytest -v
@@ -387,7 +392,7 @@ El desarrollo se organiza en **4 fases secuenciales** (Fase 0 bloqueante -> Fase
 - **Objetivo**: Implementar la subida automática y atómica del MP3 diario, la portada PNG y el `podcast.xml` actualizado a Cloudflare R2 vía `boto3`, eliminando definitivamente los 57+ scripts de Playwright/Chrome.
 - **Archivos que toca**:
   - `storage_r2.py` (nuevo: cliente `boto3` S3 apuntando a `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`; descarga `podcast.xml` existente desde R2 si existe; sube `episodes/YYYY-MM-DD/episode.mp3` con `ContentType="audio/mpeg"` y `episodes/YYYY-MM-DD/cover.png` con `ContentType="image/png"`; solo tras confirmar subida exitosa del audio y portada actualiza y sube `podcast.xml` con `ContentType="application/rss+xml; charset=utf-8"` y `CacheControl="public, max-age=300"`)
-  - `run_pipeline.py` (integrar publicación R2 tras `monitor_pipeline.py`; soportar `--dry-run` que genera y valida todo localmente sin subir nada a R2)
+  - `run_pipeline.py` (integrar publicación R2 tras `monitor_pipeline.py`, respetando `--dry-run` introducido en `PR-03` para generar y validar todo localmente sin subir nada a R2)
   - `tests/test_storage_r2.py` (nuevo: pruebas con cliente `boto3` mockeado validando orden de subida, `ContentType`, rollback lógico si falla la subida del MP3 y modo `--dry-run`)
 - **Pasos**:
   1. Implementar `R2Publisher` con validación explícita de credenciales (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`) y timeouts de `botocore.config.Config`.
