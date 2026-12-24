@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "podcast-generator-la-campana-final"
+version = "0.1.0"
+description = "Pipeline automatizado del podcast financiero diario La Campana Final."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "google-genai>=2.8.0,<3",
+    "pydantic>=2.13,<3",
+    "python-dotenv>=1.0,<2",
+    "boto3>=1.40,<2",
+    "edge-tts>=7.0,<8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.12",
+    "pyyaml>=6.0",
+]
+
+[tool.setuptools]
+# Lista explícita: evita que el autodescubrimiento empaquete carpetas como outputs/.
+# Agregar aquí cada módulo productivo de la raíz al migrarlo (desde PR-02).
+py-modules = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# E722 (dentro de E) prohíbe `except:` desnudos; S110 prohíbe `except Exception: pass`.
+select = ["E", "F", "W", "I", "UP", "B", "S110"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
