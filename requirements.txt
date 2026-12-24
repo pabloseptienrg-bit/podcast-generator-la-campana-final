@@ -1,0 +1,6 @@
+# Dependencias core fijadas; mantener en sincronía con [project.dependencies] de pyproject.toml.
+boto3==1.45.8
+edge-tts==7.4.2
+google-genai==2.34.0
+pydantic==2.14.4
+python-dotenv==1.2.4
